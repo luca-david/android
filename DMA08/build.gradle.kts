@@ -45,6 +45,8 @@ dependencies {
     implementation(libs.converter.gson)
     implementation(libs.logging.interceptor)
     testImplementation(libs.junit)
+    implementation(libs.room.runtime)
+    annotationProcessor(libs.room.compiler)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)
 }

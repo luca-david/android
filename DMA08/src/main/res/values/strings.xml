@@ -7,4 +7,5 @@
     <string name="error_no_connection">No connection. Check your Internet and try again.</string>
     <string name="error_server">The server could not handle the request (HTTP %1$d).</string>
     <string name="error_unexpected">Unexpected data received from the server.</string>
+    <string name="showing_saved_todos">Couldn\'t refresh. Showing the todos saved last time.</string>
 </resources>

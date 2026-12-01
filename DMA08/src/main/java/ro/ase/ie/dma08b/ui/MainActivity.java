@@ -11,15 +11,20 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.DividerItemDecoration;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.google.android.material.snackbar.Snackbar;
+
 import java.util.List;
 
 import retrofit2.Call;
+import ro.ase.ie.dma08b.R;
 import ro.ase.ie.dma08b.data.TodoRepository;
 import ro.ase.ie.dma08b.databinding.ActivityMainBinding;
 import ro.ase.ie.dma08b.model.Todo;
 
 /**
  * Asks the repository for the todos and shows the result in a RecyclerView.
+ * When the network fails, the repository answers with the copy saved in Room;
+ * the screen shows it with a message so the user knows it may be out of date.
  * No ViewModel: the Activity keeps the running call itself.
  * (Rotation recreates the Activity, so the request is sent again.)
  */
@@ -27,7 +32,8 @@ public class MainActivity extends AppCompatActivity {
 
     private ActivityMainBinding binding;
     private TodoAdapter adapter;
-    private final TodoRepository repository = new TodoRepository();
+    private TodoRepository repository;   // needs a Context for Room, so it's created in onCreate
+    private Snackbar offlineSnackbar;
 
     private Call<List<Todo>> runningCall;
 
@@ -43,6 +49,8 @@ public class MainActivity extends AppCompatActivity {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
+
+        repository = new TodoRepository(this);
 
         // RecyclerView needs a LayoutManager and an adapter
         adapter = new TodoAdapter();
@@ -61,12 +69,18 @@ public class MainActivity extends AppCompatActivity {
         if (runningCall != null) {
             runningCall.cancel();   // never have two requests racing
         }
+        if (offlineSnackbar != null) {
+            offlineSnackbar.dismiss();
+        }
         showLoading();
 
         runningCall = repository.loadTodos(new TodoRepository.LoadCallback() {
             @Override
-            public void onSuccess(List<Todo> todos) {
+            public void onSuccess(List<Todo> todos, boolean fromCache) {
                 showTodos(todos);
+                if (fromCache) {
+                    showOfflineMessage();
+                }
             }
 
             @Override
@@ -87,6 +101,14 @@ public class MainActivity extends AppCompatActivity {
         binding.errorGroup.setVisibility(View.GONE);
         binding.rvTodos.setVisibility(View.VISIBLE);
         adapter.submitList(todos);
+    }
+
+    /** The list on screen came from the database: say so and offer to try the network again. */
+    private void showOfflineMessage() {
+        offlineSnackbar = Snackbar.make(binding.getRoot(), R.string.showing_saved_todos,
+                        Snackbar.LENGTH_INDEFINITE)
+                .setAction(R.string.retry, v -> loadTodos());
+        offlineSnackbar.show();
     }
 
     private void showError(String message) {
