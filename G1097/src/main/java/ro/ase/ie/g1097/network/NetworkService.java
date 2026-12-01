@@ -21,7 +21,6 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-import kotlin.NotImplementedError;
 import ro.ase.ie.g1097.model.Movie;
 
 /**
@@ -51,7 +50,18 @@ public class NetworkService {
     // ---------- Public API ----------
 
     public void loadMovies(MoviesCallback callback) {
-
+        executor.execute(() -> {
+            // --- background thread ---
+            try {
+                String json = downloadText(MOVIES_URL);
+                List<Movie> movies = parseMovies(json);
+                mainHandler.post(() -> callback.onSuccess(movies));
+            } catch (IOException e) {
+                mainHandler.post(() -> callback.onError("Download failed: check the internet connection"));
+            } catch (JSONException | ParseException e) {
+                mainHandler.post(() -> callback.onError("The movie file has an invalid format"));
+            }
+        });
     }
 
     /** Call from the activity's onDestroy: stops a running download and drops undelivered results. */
@@ -64,13 +74,49 @@ public class NetworkService {
 
     /** Reads the whole response body as text. Runs on the background thread. */
     private String downloadText(String address) throws IOException {
-        throw new NotImplementedError();
+        HttpURLConnection connection = (HttpURLConnection) new URL(address).openConnection();
+        connection.setConnectTimeout(TIMEOUT_MS);
+        connection.setReadTimeout(TIMEOUT_MS);
+        try {
+            int code = connection.getResponseCode();
+            if (code != HttpURLConnection.HTTP_OK) {
+                throw new IOException("HTTP " + code);   // e.g. 404 if the file isn't pushed yet
+            }
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
+                StringBuilder text = new StringBuilder();
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    text.append(line).append('\n');
+                }
+                return text.toString();
+            }
+        } finally {
+            connection.disconnect();
+        }
     }
 
     // ---------- JSON ----------
 
     /** Turns the JSON array into Movie objects. The keys match the Movie fields. */
     private List<Movie> parseMovies(String json) throws JSONException, ParseException {
-        throw new NotImplementedError();
+        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+        JSONArray array = new JSONArray(json);
+        List<Movie> result = new ArrayList<>();
+        for (int i = 0; i < array.length(); i++) {
+            JSONObject o = array.getJSONObject(i);
+            result.add(new Movie(
+                    o.getString("title"),
+                    dateFormat.parse(o.getString("release")),
+                    o.getString("genre"),
+                    o.getDouble("budget"),
+                    o.getInt("duration"),
+                    (float) o.getDouble("rating"),
+                    o.getBoolean("watched"),
+                    o.getString("approval"),
+                    o.getBoolean("onWatchlist"),
+                    o.optString("poster", null)));
+        }
+        return result;
     }
 }

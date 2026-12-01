@@ -100,7 +100,17 @@ public class MainActivity extends AppCompatActivity implements MovieAdapter.OnMo
     // ---------- Download movies from the server ----------
 
     private void loadRemoteMovies() {
-       
+       networkService.loadMovies(new NetworkService.MoviesCallback() {
+           @Override
+           public void onSuccess(List<Movie> movies) {
+
+           }
+
+           @Override
+           public void onError(String message) {
+
+           }
+       });
     }
 
     private void initListeners() {
