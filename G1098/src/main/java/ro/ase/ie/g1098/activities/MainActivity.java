@@ -100,7 +100,30 @@ public class MainActivity extends AppCompatActivity implements MovieAdapter.OnMo
     // ---------- Download movies from the server ----------
 
     private void loadRemoteMovies() {
+        networkService.loadMovies(new NetworkService.MoviesCallback() {
+            // Both callbacks run on the main thread, so the list and the views can be updated directly
+            @Override
+            public void onSuccess(List<Movie> remoteMovies) {
+                if (isFinishing() || isDestroyed()) return;   // activity closed while downloading
+                if (remoteMovies.isEmpty()) {
+                    Toast.makeText(MainActivity.this, "No movies on the server", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                int start = movies.size();                       // append after the local movies
+                movies.addAll(remoteMovies);
+                movieAdapter.notifyItemRangeInserted(start, remoteMovies.size());
+                Toast.makeText(MainActivity.this,
+                        remoteMovies.size() + " movies downloaded", Toast.LENGTH_SHORT).show();
+            }
 
+            @Override
+            public void onError(String message) {
+                if (isFinishing() || isDestroyed()) return;
+                Snackbar.make(recyclerView, message, Snackbar.LENGTH_INDEFINITE)
+                        .setAction("Retry", v -> loadRemoteMovies())
+                        .show();
+            }
+        });
     }
 
     private void initListeners() {
