@@ -13,6 +13,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
 import com.google.android.material.chip.Chip;
 
 import java.text.SimpleDateFormat;
@@ -64,6 +65,14 @@ public class MovieAdapter extends RecyclerView.Adapter<MovieAdapter.MovieViewHol
         bindApprovalChip(h.chipApproval, m.getApproval());
         h.chipWatched.setVisibility(m.isWatched() ? View.VISIBLE : View.GONE);
         h.chipWatchlist.setVisibility(m.isOnWatchlist() ? View.VISIBLE : View.GONE);
+
+        Glide.with(h.poster)
+                .load(m.getPoster())                                  // null or empty → shows the fallback
+                .placeholder(android.R.drawable.ic_menu_gallery)      // while downloading
+                .error(android.R.drawable.ic_menu_report_image)       // bad URL / no internet
+                .fallback(android.R.drawable.ic_menu_gallery)         // poster is null
+                .centerCrop()
+                .into(h.poster);
     }
 
     @Override
