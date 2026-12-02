@@ -14,6 +14,7 @@ import androidx.activity.result.ActivityResultCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
@@ -22,6 +23,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -49,6 +51,8 @@ public class MainActivity extends AppCompatActivity implements MovieAdapter.OnMo
     //    private ArrayAdapter<Movie> movieAdapter;
     private MovieAdapter movieAdapter;
     private final NetworkService networkService = new NetworkService();
+
+    private SwipeRefreshLayout swipeRefresher;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -104,21 +108,33 @@ public class MainActivity extends AppCompatActivity implements MovieAdapter.OnMo
             // Both callbacks run on the main thread, so the list and the views can be updated directly
             @Override
             public void onSuccess(List<Movie> remoteMovies) {
-                if (isFinishing() || isDestroyed()) return;   // activity closed while downloading
+
+                if (isFinishing() || isDestroyed()) return;// activity closed while downloading
+
+                swipeRefresher.setRefreshing(false);
                 if (remoteMovies.isEmpty()) {
                     Toast.makeText(MainActivity.this, "No movies on the server", Toast.LENGTH_SHORT).show();
                     return;
                 }
-                int start = movies.size();                       // append after the local movies
-                movies.addAll(remoteMovies);
+                int counter = 0;
+                int start = movies.size(); // append after the local movies
+                for(Movie m: remoteMovies){
+                    if(!movies.contains(m)){
+                        movies.add(m);
+                        counter++;
+                    }
+                }
+               // movies.addAll(remoteMovies);
                 movieAdapter.notifyItemRangeInserted(start, remoteMovies.size());
                 Toast.makeText(MainActivity.this,
-                        remoteMovies.size() + " movies downloaded", Toast.LENGTH_SHORT).show();
+                        counter + " movies downloaded", Toast.LENGTH_SHORT).show();
             }
 
             @Override
             public void onError(String message) {
                 if (isFinishing() || isDestroyed()) return;
+                swipeRefresher.setRefreshing(false);
+
                 Snackbar.make(recyclerView, message, Snackbar.LENGTH_INDEFINITE)
                         .setAction("Retry", v -> loadRemoteMovies())
                         .show();
@@ -134,7 +150,9 @@ public class MainActivity extends AppCompatActivity implements MovieAdapter.OnMo
                 launcher.launch(intent);
             }
         });
-
+     swipeRefresher.setOnRefreshListener(()->{
+         loadRemoteMovies();
+     });
        /* listView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
             public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
@@ -154,6 +172,7 @@ public class MainActivity extends AppCompatActivity implements MovieAdapter.OnMo
         recyclerView = findViewById(R.id.rvMovies);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         recyclerView.setAdapter(movieAdapter);
+        swipeRefresher=findViewById(R.id.swipeRefresher);
     }
 
     private void addSampleMovies() {
