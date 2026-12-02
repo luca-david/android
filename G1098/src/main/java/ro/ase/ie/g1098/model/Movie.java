@@ -1,7 +1,10 @@
 package ro.ase.ie.g1098.model;
 
+import androidx.annotation.Nullable;
+
 import java.io.Serializable;
 import java.util.Date;
+import java.util.Objects;
 
 public class Movie implements Serializable {
     private String title; //EditText
@@ -125,6 +128,18 @@ public class Movie implements Serializable {
 
     public void setPoster(String posterUrl) {
         this.posterUrl = posterUrl;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (!(o instanceof Movie)) return false;
+        Movie movie = (Movie) o;
+        return Objects.equals(title, movie.title) && Objects.equals(release, movie.release);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(title, release);
     }
 }
 
