@@ -40,6 +40,7 @@ dependencies {
     implementation(libs.coordinatorlayout)
     implementation(libs.material)
     implementation(libs.glide)
+    implementation(libs.swiperefreshlayout)
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)
